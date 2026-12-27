@@ -324,6 +324,17 @@ The block below documents the field set. Render it as aligned plain text, not ma
 - Parse on `hq_str_<code>`; splitting on `list=` returns the whole request string.
 - `var hq_str_nf_AU0=` puts 中文名 in field 0, so SHFE values shift one slot vs SGE: 最新价 is `[8]`, 昨结 is `[10]`. `[5]` is a `0.000` placeholder — using it as the price prints a bogus `¥0.00/克`, so parse `[8]`/`[10]` and guard with `if px > 0`.
 - Daily K history: `https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_K=/InnerFuturesNewService.getDailyKLine?symbol=AU0` (wrap in `([...]);` — strip the leading `<script>` junk and the JSONP wrapper).
+- **LIVE 现货/期货（本机 `get_quote('GC=F')` 会因 yfinance 缺失报 ModuleNotFoundError，别再试）**：`curl -s 'http://qt.gtimg.cn/q=hf_GC,hf_XAU,hf_DX' | iconv -f gbk -t utf-8`，逗号分隔：`[0]` 现价、`[1]` 涨跌幅%、`[2][3]` 买/卖、`[4]` 高、`[5]` 低、`[6]` 时间、`[7]` 昨收、`[8]` 开盘、末位是中文名（纽约黄金 / 伦敦金）。**必须用 `[4]/[5]` 报日内区间**——只有它才对得上用户看到的「先跌后涨」（12/23 现货低点 3,568 就是这么读到的，8:35 那个时点快照只能看到 −0.24%）。
+- **COMEX 十年日 K（算 MA/ATR 用这个）**：`https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20t=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=GC`，列 open/high/low/close/date。解析别用 `index('var t=')+6`（会从 `(` 开始、JSONDecodeError），用 `t.index('[', t.index('var t='))` 到 `t.rindex(']')+1`。腾讯 `web.ifzq.gtimg.cn/.../kline?param=hf_GC,day` 对期货返回 `param error`，别浪费一轮。
+- 2026 基线（下次对比用）：COMEX 高 5,446.5(1/28)、低 3,538.5(11/20)，MA60 3,907 / MA250 4,411，ATR14 ≈ 100 美元（2.76%/日）。
+
+#### 「数据出来跌一下又涨回」先量化再解释
+- **幅度先行**：报数据前/后两个时点的价 + 全日最高最低。12/23 PCE 那次 8:35 只 −0.24%、收盘 +0.17%、日内低点 −0.9% → 第一句就该说「这是 0.2% 级的针」，并折成用户仓位金额（5,393 元 × 0.17% ≈ 9 元）。不先量化就会把噪音讲成行情。
+- **真伪看交叉验证：债市与美元必须先动**。当日 10Y 5.03%（前日 5.01%）、DXY 106.4 都没动 → 判定技术性波动，不是宏观重定价。
+- **数据内部反向细节**：同比 3.4%（存量、超预期）vs 环比 0.2%（增量、前值 0.3%）；核心环比折年 2.43% vs 前值 3.66%。第一反应按同比卖、第二眼按环比买。
+- **已被定价的数据没有延续性**：加息概率 一个月前 63% → 一周前 80% → 当天 85%，增量≈0 → 没有卖盘接力。
+- **地板**：央行购金（前三季 675 吨）+ 3,426/3,570 前低 + ATR 100 美元 时空头回补能很快。
+- 给用户结论时落到「每日 ATR 折成他的持仓金额」（ATR 2.76% × 5,393 ≈ ±149 元/日），把「别看日线」变成数字。
 
 #### Charm: continuity + "silent if nothing new" = permanently silent briefs
 - A daily brief created with `--continuity` returned `[SILENT]` on its second manual test run, because continuity fed the prior run in and the model judged "nothing new". Continuity suits incremental scouts, not fixed-format recurring briefs.

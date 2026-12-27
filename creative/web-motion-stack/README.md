@@ -22,6 +22,7 @@
 |---|---|
 | `SKILL.md` | agent 读取的 skill 原文（frontmatter + 指令） |
 | `references/snippets.md` | 参考文档 |
+| `references/visual-qa-headless.md` | 参考文档 |
 
 ## 安装
 

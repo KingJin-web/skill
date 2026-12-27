@@ -22,7 +22,7 @@ Evaluate a Chinese fund/ETF ("XXX 怎么样"), compare peers ("有没有类似�
 - 评估分红可持续性、A/C 份额选择、场内 ETF 还是场外联接
 - 红利/高股息陷阱、指数编制规则对比、估值分位判断
 - 用户发来持仓截图 / 持仓列表（「这是我当前支付宝基金持仓分析一下」）→ 组合体检，见 `references/portfolio-review.md`
-- Not for: single-stock deep dives (use `deep-analysis`), gold macro (use `gold-price-monitor`).
+- Not for: single-stock deep dives (use `deep-analysis`), gold macro (use `gold-price-monitor`), 指数点位/低点预测 (use `index-bottom-forecast`).
 
 ## Always-on rules
 
@@ -32,6 +32,8 @@ Evaluate a Chinese fund/ETF ("XXX 怎么样"), compare peers ("有没有类似�
 4. **估值分位优先于绝对估值**。PE 9 倍看着便宜，处于自身 5 年 98% 分位就是贵。报告里 PE、PB、股息率、风险溢价都要带分位。
 5. **同类差异在编制规则，不在名字**。都叫"红利低波"的三个指数行业权重、调样频率可能相差一倍（金融占比 31% vs 56%），必须列出编制差异表才能说"更优"。
 6. **每个数字带数据日期**，并给出数据源清单在末尾；不给投资建议式承诺，附一句免责。
+7. **红利/高股息必算「股息率 − 中国 10Y 国债」利差**：定价锚是利差不是绝对 PE。10Y 用 web_search「中国10年期国债收益率」取当月值（聚金数据/tradingeconomics 可查）。然后**分三句说**：绝对估值便宜不便宜（PE/PB/股息率）、相对自己历史贵不贵（分位）、相对债券有没有吸引力（利差）。三条结论经常互相矛盾，糊成一句「不贵」就是误导。
+8. **用户说「用你自己的想法」= 要一个明确立场**：先给「值得 / 不值得（只值得慢慢买）」，再 3~5 条编号理由，其中必须有一条把预期年化拆成算术（股息率 + 盈利增长 − 估值回归），最后给操作表（方式/仓位/停手线）＋一句话收尾。不要写成「既…又…」的平衡论，也不要把「长期看好」当结论。
 
 ## Workflow
 
@@ -56,6 +58,8 @@ curl -s -m 25 "https://fund.eastmoney.com/pingzhongdata/<code>.js" -o /tmp/pz.js
 - 蛋卷（覆盖面有限，可用就很快）：`https://danjuanfunds.com/djapi/index_eva/detail/<代码>` — 已确认可用：`SH000922`(中证红利)、`SH000015`(上证红利)、`CSIH30269`(中证红利低波)、`SH000300`。不适用：`930955`、`H30269`、`SPCLLHCP` 返回 `result_code` 非 0。
 - 兜底：`https://www.xushilu.com/valuation/<代码>`，PE 和分位在 `<title>` 里（如 "PE 9.76 · PE 分位 97.03%"），页面正文是 JS 渲染的，用 grep title 而不是解析 DOM。
 - 第三条路：web_search 带指数名 + "PE 股息率 估值分位"，常能抓到基金公司投教页/券商报告的当月数值（如"动态市盈率 10.04 倍、股息率 4.39%"）。
+- 插件路（最稳，本机蛋卷返回 403 时照常可用）：`tools.get_index_valuation({'symbol':'H30269'})` 直接给 PE-TTM、5 年分位、股息率；`000922` / `000300` 同样可查，不用解析页面。**分位必须带窗口**——同一个 PE 在 5 年窗口是 95%、10 年窗口是 84% 都成立，报告里写明是哪个窗口，否则和用户手上的旧数字对不上。
+- 蛋卷 403 时不要重试或换 UA 折腾，直接走上面两条。
 
 ### Step 5 — 同类对比与排名
 找同类：`https://fundsuggest.eastmoney.com/FundSearch/api/FundSearchAPI.ashx?m=1&key=<关键词>`，关键词用指数名或产品名。对每个候选重复 Step 1 的规模/净值查询。
@@ -68,7 +72,7 @@ curl -s -m 25 "https://fund.eastmoney.com/pingzhongdata/<code>.js" -o /tmp/pz.js
 3. 业绩与风险表（累计净值口径，含逐年）
 4. 估值表（PE/PB/股息率/风险溢价 + 分位 + 横向对比）
 5. 优点 / 缺点 / 注意事项
-6. 操作建议表（现在能不能买、分批还是定投、A 还是 C、仓位上限、什么信号停手）
+6. 操作建议表（现在能不能买、分批还是定投、A 还是 C、仓位上限、什么信号停手）——**必须落到数字**：缺口 = 目标占比×组合市值 − 现有持仓；给两种方案（每周定投额 + 4 档阶梯：按累计净值 -0/-5%/-10%/-15% 各一档均分）；并提醒持有满 1 年免红利税，所以不做波段。
 7. 数据来源与日期 + 免责
 
 ## 常见坑
@@ -83,10 +87,18 @@ curl -s -m 25 "https://fund.eastmoney.com/pingzhongdata/<code>.js" -o /tmp/pz.js
 - 高股息类资产的年度"静态股息率"随价格上涨会掉 1-2 个百分点，别引用一年前的股息率当现状（要跑 web_search 确认当月值）。
 - **同指数两只基金的年化波动率差 2 倍以上 = 数据口径有问题，别引用波动率**：`Data_ACWorthTrend` 对 QDII 老基金（160213 国泰纳指100）算出的年化波动只有 9.6%，同指数的南方 016452 是 23.7%，两者日收益相关系数却是 0.999。同指数对比只比 收益率 / 费率 / 规模；波动率与回撤要么换两边一致的数据源，要么不报。
 - **QDII 的 `Data_ACWorthTrend` 时间戳按 UTC 转日期会差一天**（净值日 16:00 UTC）：写报告日期时用基金页面的 `nav_date` 或取日期的次日对齐，别把周五净值标成周六。
+- **同一指数的 PE 分位在不同口径下能差 18pp**：中证红利低波 中证官方 PE1（总股本口径，插件 `get_index_valuation`）8.48 / 5 年分位 97.6%；蛋卷 `CSIH30269` 9.15 / 近 10 年 79.4%。两者绝对值不可比、分位窗口也不同 → 报告里分开写（"PE 9.15（蛋卷口径，近10年 79%）｜官方 PE1 8.48（5年 98%）"），并注明口径不同，**绝不把两个分位平均或混着讲**。
+- **场内 ETF 现价 YTD 与场外联接累计净值 YTD 可以差 5pp**：同日 515450 场内 +12.58%、008163 累计净值 +7.24%。给用户算「你的基金今年涨了多少」一律用场外累计净值；引用场内 ETF 涨幅时必须先查折溢价，否则会把溢价当收益。
+- **区间涨跌一次取完**：`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.<ETF代码>&klt=101&fqt=1&lmt=300&fields2=f51,f53,f54`（指数用 `1.000922`、`1.510300`），一次算出 1M/3M/YTD/距年内高，别逐只调 `get_kline` 再拼日期。`lmt=520` 可拿到上一年做同比。
+- **用户已定仓位上限的标的（如红利低波 ≤10%）**：操作建议必须落到「当前占比 → 目标占比 → 缺口」上，并跟上限对齐；超过上限的方案（哪怕再看好）直接不给。
 - **场外基金「今天跌了多少」要等当晚净值**：用其跟踪的场内 ETF 当日涨跌推算——020602→563020（易方达红利低波ETF）、008163→515450（南方红利低波50ETF）；并说明当晚净值会跟随、T 日 15:00 前申购按当日净值成交（所以当天的加仓是「买在今天的收盘价」，不是昨天的高点）。
 - **指数/ETF 实时涨跌走腾讯行情**：`curl -s 'https://qt.gtimg.cn/q=sh000922,sh512890' | iconv -f gbk -t utf-8`，`~` 分隔、从 1 起计：4=现价 5=昨收 31=时间 32=涨跌额 33=涨跌幅%。东方财富 `push2.eastmoney.com/api/qt/stock/get` 返回空 `data` 时直接换这条，别反复重试。
 - **用户加仓后要重算整张持仓表**（总市值、成本、浮亏、各标的占比、新钱按 T 日净值确认），并把快照写入 `/root/notes/investment/持仓记录-YYYY-MM.md`、在 `投资笔记 MOC.md` 加 wikilink——用户说「更新一下」通常就是做这件事。
+- **`tools.get_kline({...})` 的 handler 返回 list 不是 dict**（`json.loads` 后直接是 `[{date, open, close, ...}]`）：不要 `.get('data')`，直接索引；要按日期取值先自己转 `{x['date']: x['close']}`。指数代码走这条可能拿到奇怪的值（000922 取回 9.8），指数估值分位一律用 `get_index_valuation`。
 - **同风格双持要按费率取舍**：都叫红利低波，020602 管理+托管 0.20%/年、规模 41 亿，008163 是 0.60%/年、139 亿 → 费率低者做主仓，另一只保留但不再加仓；先在一张表里列 指数/费率/规模/近1年 再下结论。
+- **QDII 的两只同指数、A+C 双份常常是「额度分身」，不是重复持仓**：QDII 单日申购有上限（常有 100–1,000 元/只），用户会用「南方+国泰两只纳指」「摩根标普 A+C」分头吃额度。下「重复 / 合并 / 砍掉一只 / 停 C 类」这类结论之前先问一句「这几只是不是在绕限额」，得到否定答复才按重复处理；把额度分身当重复合并，等于砍掉用户的申购通道。
+- **账户口径要先问清**：用户说「这个支付宝账户只是我专门买基金的，占总资产 1/10」时，账户内的 47% 黄金是 4.7% 财务敞口，集中度结论要折成全资产口径再讲风险，别把账户内占比说成财务风险。未确认口径前，把「占比」都标明是账户内部占比。
+- **截图里的基金名必须用代码核对，别直接写进记忆**：`vision_analyze` 会把 008163 南方标普红利低波50ETF联接A 读成「易方达红利低波ETF联接A」（同类基金同名易混）；名称读错会导致整轮「同风格比较」选错参照。写入记忆前用代码/净值确认；用户贴截图纠名时，改记忆并把该行金额与收益一起更正。
 ## 已装的数据源技能（优先用它们取数）
 
 | 需求 | 用什么 | 调用要点 |
@@ -94,6 +106,8 @@ curl -s -m 25 "https://fund.eastmoney.com/pingzhongdata/<code>.js" -o /tmp/pz.js
 | 场外基金净值/累计净值 | stock-analysis 插件 `get_fund_quote` | `{"symbol":"008163"}` → nav / accumulated_nav / nav_date |
 | 个股、ETF 行情与 PE/PB | `get_quote` | `{"symbol":"600519"}`、`{"symbol":"510880"}` |
 | ETF 持仓、折溢价 | `get_etf_details` | `{"symbol":"510880"}`；nav_history 偶发超时，要容错 |
+| 指数估值分位、股息率 | `get_index_valuation` | `{"symbol":"H30269"}`（000922/000300 同理）→ metrics 里 PE-TTM、分位、股息率 |
+| ETF 日 K（算区间涨跌/距高点） | `get_kline` | `{"symbol":"563020","days":35}`，返回 **list** |
 | K 线结构、风控位、15 日波动区间、回测 | `kline-structure-chart` skill | `cd ~/.local/share/stock-skill/kline-structure-chart && .venv/bin/python scripts/analyze_and_forecast.py --symbol 600519 --output-dir <绝对目录>` |
 | 多市场行情/财务/选股/因子/宏观/回测 | `quant-buddy-skill` | 需在 skill 目录 `config.json` 填 quantbuddy.cn 的 api_key（当前未配置） |
 
@@ -107,3 +121,5 @@ curl -s -m 25 "https://fund.eastmoney.com/pingzhongdata/<code>.js" -o /tmp/pz.js
 - `references/eastmoney-fund-api.md` — 东方财富基金接口完全清单、字段含义、解析片段、替代数据源（新浪/蛋卷/xushilu）
 - `references/dividend-etf-framework.md` — 红利/红利低波指数编制对比、高股息陷阱三类、股息税速查、排名用检查表
 - `references/portfolio-review.md` — 持仓截图体检：分桶、重复持仓、费率漏损、目标配置表
+- `references/qdii-quota.md` — QDII 限购/额度查询：单只限额怎么读、全市场额度源、A/C 合并计算与直销份额、场内溢价
+- `references/market-thesis-review.md` — 点评别人（或另一模型）给的市场观点：事实核查表、情景概率自洽校验（EV/波动）、内部矛盾清单

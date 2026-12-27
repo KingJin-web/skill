@@ -23,7 +23,9 @@
 | `SKILL.md` | agent 读取的 skill 原文（frontmatter + 指令） |
 | `references/dividend-etf-framework.md` | 参考文档 |
 | `references/eastmoney-fund-api.md` | 参考文档 |
+| `references/market-thesis-review.md` | 参考文档 |
 | `references/portfolio-review.md` | 参考文档 |
+| `references/qdii-quota.md` | 参考文档 |
 
 ## 安装
 

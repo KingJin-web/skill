@@ -13,7 +13,6 @@
 | devops | [Linux 服务器安全审计（后门排查 + SSH 加固）](./devops/linux-security-audit/) | 13 项只读取证清单 + SSH「先放公钥再关密码」防锁死加固流程。 |
 | devops | [Linux 服务器清理与诊断](./devops/linux-server-maintenance/) | 服务器清理类任务的完整工作流：摸底 → 分类 → 征得同意 → 执行 → 验证 → 找根因。 |
 | devops | [nginx vhost 故障诊断与恢复](./devops/nginx-vhost-troubleshooting/) | nginx -t 失败、reload 后端口消失、vhost 目录丢失的诊断与恢复（宝塔环境）。 |
-| devops | [服务器磁盘清理 + OOM 刷屏排查](./devops/server-cleanup-oom-triage/) | 磁盘 100%、/var/log 涨到数 GB、messages 被 "Out of memory" 刷屏时的安全清理与取证流程。 |
 | devops | [Spring Boot jar 部署（systemd + H2）](./devops/spring-boot-deploy-systemd/) | 把 Spring Boot jar 装成 systemd 服务的标准步骤与卸载流程。 |
 | finance | [基金 / ETF 与指数估值分析](./finance/fund-etf-analysis/) | 基金 / ETF 值不值得买、同类对比、买入排名与分红评估。 |
 | github | [个人 skill 仓库同步（KingJin-web/skill）](./github/skill-repo-sync/) | 把自写 skill 打包成带文档的 GitHub 仓库，并每天自动 commit / push。 |

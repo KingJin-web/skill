@@ -12,8 +12,8 @@
 
 - 六步纪律：先摸底、再分类、经同意、后执行、验结果、找根因
 - Docker 空间回收、系统缓存清理
-- OOM / 伪装进程取证（日志被内核消息刷爆时）
-- references/ 里有实战案例（假 kswapd0）
+- OOM / 伪装进程取证：假 kswapd0（零宽字符）→ cgroup → 容器 的木马定位手法
+- 验证步骤与常见陷阱（删了文件空间没释放、硬链接重复计数等）
 
 ## 文件
 
@@ -21,6 +21,7 @@
 |---|---|
 | `SKILL.md` | agent 读取的 skill 原文（frontmatter + 指令） |
 | `references/case-oom-spam-fake-kswapd.md` | 参考文档 |
+| `references/hermes-disk-cleanup.md` | 参考文档 |
 
 ## 安装
 

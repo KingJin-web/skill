@@ -168,3 +168,10 @@ Matter.Render.run(render);
 2. 浏览器打开 `demo.html`，确认无 console error、canvas 数量对、滚动有动效
 3. 手机宽度（390）无横向滚动（`document.documentElement.scrollWidth === innerWidth`）
 4. 开 `prefers-reduced-motion` 时动效应关闭
+5. 做完页面要**逐屏截图 + vision 打分**（hero → 每个 section → finale），每轮只修 2–3 项最高收益问题，2–3 轮收手。截图循环的具体写法、`about:blank` 丢页、rAF 被暂停导致 loader 卡住、`captureBeyondViewport` 造出的假硬切边、以及 WebGL 过曝/硬边/暗块的调参经验，见 `references/visual-qa-headless.md`。
+6. 改完用 `node --check js/x.js` 校验；**含 `import` 的 ES module 用 `node --input-type=module --check < js/x.js`**（`node --check` 不支持 import）。
+
+## 批量改已生成文件的安全规则
+
+用 `str.replace(old, new)` 改自己的产物时，**先 `assert src.count(old) == 1`**。
+`src.index(a)`→`src.index(b)` 切片在 b 出现在 a 之前时会得到空串，而 `src.replace("", new)` 会在**每个字符之间**插入内容，把文件撑成 MB 级乱码。误伤后可用 `ruined.replace(inserted, "")` 精确复原——先别重写文件。
