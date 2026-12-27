@@ -58,7 +58,8 @@ README.md                       # 索引表：分类 / skill / 一句话说明
 ## 坑
 
 - **生成的文件里不能有时间戳**（包括 README 里的「最近同步」行）——每次运行都会变，于是每天都多一个空 commit。时间只写在 commit message 里；改完用「第二次跑 = `no changes`」确认。
-- 私钥带口令时，自动化走 ssh-agent + askpass：`SSH_AUTH_SOCK=<固定 socket>` → `ssh-agent -a $SSH_AUTH_SOCK` → `SSH_ASKPASS=<helper> SSH_ASKPASS_REQUIRE=force ssh-add <key>`；脚本里先 `ssh-add -l` 判断是否已加载。细节见 `github-auth` 的 Option B2。
+- 私钥带口令时，自动化走 ssh-agent + askpass：`SSH_AUTH_SOCK=<固定 socket>` → `ssh-agent -a $SSH_AUTH_SOCK` → `SSH_ASKPASS=<helper> SSH_ASKPASS_REQUIRE=force ssh-add <key>`；脚本里先 `ssh-add -l` 判断是否已加载。
+- **死掉的 ssh-agent 会留下 socket 文件**：此时 `ssh-add -l` 返回 2（Connection refused），若脚本只判断 `if not os.path.exists(SOCK)` 就会跳过重启 agent，接着 `ssh-add` 直接 exit 2（报错指向 ssh-add，很容易误判成 key 问题）。正确做法：`ssh-add -l` 失败时先 `os.unlink(SOCK)` 再 `ssh-agent -a`。已修进 `~/.hermes/scripts/skill_repo_sync.py` 的 `ensure_ssh()`。
 - 用 `ssh-keygen -y -f <key> -P '<pass>'` 先验证私钥+口令（输出公钥，只看前缀），别等 push 时才炸。
 - 写私钥到 `~/.ssh/` 的 heredoc 重定向会被审批系统判成「overwrite system file」并要求批准；被 BLOCK 就停下告诉用户，不要换写法重试。用户说「不需要审批」后再执行同一命令即可（会命中已保存的 always 允许）。
 - 仓库是 public，skill 里含服务器 IP / 主机名 / 邮箱。上传完主动提醒：可改 private，或先脱敏再传。
