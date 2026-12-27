@@ -8,7 +8,7 @@ platforms: [linux]
 metadata:
   hermes:
     tags: [skills, github, sync, cron, ssh-deploy-key]
-    related_skills: [github-auth, hermes-agent-skill-authoring, hermes-agent]
+    related_skills: [hermes-agent-skill-authoring, hermes-agent]
 ---
 
 # 个人 skill 仓库同步（KingJin-web/skill）
@@ -33,7 +33,7 @@ metadata:
 | 部署 key | `/root/.ssh/skill_repo`（600，带口令）；口令在 `/root/.ssh/skill_askpass.sh`（700） |
 | agent socket | `/root/.ssh/skill_agent.sock`（固定路径，脚本里复用） |
 
-**只收「我编写的」skill** —— 脚本里的 `SKILLS` 白名单（当前 12 条）。不要按 `author: Hermes Agent` 全量扫描：那会把 bundled 和移植过来的也算进去，用户明确只要自己写的。
+**只收「我编写的」skill** —— 脚本里的 `SKILLS` 白名单（当前 11 条；合并/删除自写 skill 后要同步改这里）。不要按 `author: Hermes Agent` 全量扫描：那会把 bundled 和移植过来的也算进去，用户明确只要自己写的。
 
 **上传前脱敏**：仓库是 public，脚本里 `SCRUB` 列表会在复制后替换真实域名 / 服务器 IP / 主机名（`example.com`→`example.com`、`<server-ip>`→`<server-ip>`、`<server-name>`→`<server-name>`，并把 `server-baseline.md` 改名 `server-baseline.md`）。发现新的敏感串就往 `SCRUB` 里加一条；源文件（`~/.hermes/skills/`）保持原样不动。
 
@@ -43,6 +43,7 @@ metadata:
 2. `python3 skill_repo_sync.py --dry-run` 看数量对不对 → 再跑真实同步（生成 README、commit、push）。
 3. 验证：`git -C /root/skill-repo log --oneline | head -3`；`curl -s -o /dev/null -w '%{http_code}' https://raw.githubusercontent.com/KingJin-web/skill/main/README.md` → 200。
 4. 幂等验证：再跑一次应输出 `no changes`。
+5. **合并/删除自写 skill 后**：从 `SKILLS` 删掉对应 dict → `--dry-run` 看条数 → 真跑（脚本用 `git add -A`，仓库里旧目录会被删掉）→ 再跑一次确认 `no changes`。只删本地目录不改白名单时脚本只打印 `skip (missing)`，仓库里的旧副本会永远留着。
 
 ## 仓库内目录形状
 

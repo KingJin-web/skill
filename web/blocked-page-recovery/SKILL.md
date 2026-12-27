@@ -121,6 +121,24 @@ look for:
   you did recover)
 - A sitemap (`/sitemap.xml`) revealing canonical URLs that may not be gated
 
+### 5. Syndication mirrors (X/Twitter, …)
+
+X/Twitter 把 HTML 挡在登录墙后面；同一内容有 syndication JSON，直接拿全文、作者、时间、互动数、媒体，不需要登录：
+
+```bash
+curl -sL -A 'Mozilla/5.0' 'https://api.fxtwitter.com/<user>/status/<id>' -o /tmp/fx.json
+python3 - <<'EOF'
+import json; t = json.load(open('/tmp/fx.json'))['tweet']
+print(t['author']['name'], '@'+t['author']['screen_name'], t['created_at'], 'likes', t['likes'], 'views', t['views'])
+print(t['text'])
+for p in (t.get('media') or {}).get('photos', []): print('photo', p['url'])
+print('quote:', (t.get('quote') or {}).get('text'))
+EOF
+```
+
+- 引用推（`quote`）、图片、视频都在同一 JSON 里；用户只丢一个链接时先跑这个，再决定要不要展开。
+- 引用时注明是 syndication 镜像（互动数可能略滞后），不要当成 x.com 页面原文。
+
 ## Fake successes — routes that LIE
 
 These return HTTP 200 with a plausible body that is NOT the page. The script
