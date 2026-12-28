@@ -161,6 +161,16 @@ Read it comparatively, not absolutely: price down 15-20% in a month with only a 
 
 In a leveraged equity/AI unwind, gold is sold as a liquidity source (margin calls, redemptions) — the "stocks down → gold up" intuition fails. Check VIX, semis (^SOX), and whether the move is a forced deleveraging before calling a drop a safe-haven anomaly.
 
+### Geopolitical premium test — a strike is not automatically bullish
+
+"地缘冲突 → 黄金涨" fails whenever the real yield is the dominant driver. Before writing a strike up as a safe-haven bid, run three checks and show them as a table:
+
+1. **Did risk-off actually happen?** Check S&P and VIX the same session. VIX 16 (+8% off a low) with S&P −0.4% is not risk-off; no panic means no haven bid.
+2. **Does it touch oil / chokepoints / great-power confrontation?** A limited strike on a non-oil target leaves WTI flat and changes nothing. Worse, if conflict *does* lift oil, in a hike cycle it raises inflation → raises hike odds → **bearish** for gold (the 2026 mechanism, the reverse of the textbook).
+3. **What does the structure say?** Below MA200 in a down year, event pops are sold into; ETF outflows and crowded longs supply the sellers.
+
+When the Fed is hiking and the next meeting carries ~80%+ hike pricing, the honest answer is "不是黄金避险失灵，是实际利率太高（机会成本）" — give the hedge table (实际利率下行 / 美元信用 / 系统性金融风险 / 战争扩散 — 今天属于哪一项) and the two triggers that would restore the haven bid (policy pause/turn, conflict spilling into energy or great-power confrontation). Flag that in the first hour of a crisis gold is often the ATM being tapped. Note the 上金所 ¥/克 can look flat while London falls 1% (session timing + 内外价差) — report the premium, do not sell it as domestic resilience.
+
 ### Position Sizing
 - **Hike cycle + below MA200**: no leveraged longs; accumulate physical/ETF only in tranches with a stated second and third entry level.
 - **Hold/easing + above MA200**: balanced allocation, add on pullbacks to MA50.
