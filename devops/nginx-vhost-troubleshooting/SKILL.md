@@ -101,6 +101,25 @@ nginx 在**加载配置时**就会创建 `proxy_cache_path` / `fastcgi_cache_pat
 4. **不要直接覆盖面板正在管理的同名 conf**：面板下次保存会再把它改回去，两边打架。要么在面板界面里把配置做对（首选，让配置回到面板统一管理），要么另起一个不同名的 conf 承载面板丢掉的部分，并向用户说明这个文件不受面板管理、以后面板操作可能造成 443 冲突。
 5. 收尾确认没有重复监听（同一端口两个 server 块）。
 
+## 给公网 IP 签发/续签 Let's Encrypt 证书（宝塔 acme_v2 CLI）
+
+纯域名证书对 IP 无效，必须拿一张带 `IP Address:` SAN 的证书。宝塔的 LE 对纯 IP 走 short-lived profile（有效期约 6 天）。证书过期或续签卡住时不必重装 certbot——直接调面板自带的 acme_v2 CLI 重签：
+
+```bash
+cd /www/server/panel && PYTHONPATH=/www/server/panel:/www/server/panel/class \
+  /www/server/panel/pyenv/bin/python3 -u class/acme_v2.py \
+  --domain <IP> --type http --path /www/wwwroot/<IP>
+```
+
+- 参数是 `--domain`（单数，逗号分隔多域名），写 `--domains` 会 `unrecognized arguments`。
+- **必须带 `PYTHONPATH`**（面板根 + `class/`），否则 `get_auths` 里 `import mod` 失败：`ModuleNotFoundError: No module named 'mod'`；常见报错还有尾部的 `KeyError: 'cert_timeout'`（拿到证书后格式化日志时崩，不影响仍成功的签发——去看证书文件而不是看退出码）。
+- `--path` 是 HTTP-01 的 webroot，要等于 80 端口那个站的 root（宝塔布局 ` /www/wwwroot/<IP>`），`/.well-known/acme-challenge` 必须能经 nginx 访问到。
+- 证书已经过期时 `--renew_v2=1` 可能静默什么都不做（不打印也没日志），别在它上面反复试；直接按上面 apply 一次。
+- 续签记录在 `/www/server/panel/data/db/ssl_data.db` 的 `ssl_info` 表：`select id,dns,not_after,ps from ssl_info order by id desc limit 3`。`ps = renewed` 的行被 `--renew_v2` 跳过；刚签出来 `ps` 为空。
+- 签发成功后证书会写到 `vhost/cert/<IP>/`（另有 `vhost/ssl/<IP>/`、`panel/ssl` 副本），面板自动替换并 reload。
+- 验证：`openssl x509 -in .../fullchain.pem -noout -issuer -subject -dates -ext subjectAltName`（预期 `IP Address:<IP>`）；`curl -sS -o /dev/null -w '%{ssl_verify_result}\n' https://<IP>/` 必须是 0。**以 `openssl -enddate` 为准**，CLI 打印的「证书到期时间」那行可能把旧值/异常值打出来。
+- 短期证书必须确认面板的续签 cron 接得上（`/www/server/cron/` 里那条跑 acme_v2 的，看它 `.log` 末尾有没有正常刷续签结果；切到新证书后 `not_after - 3 天` 应成为下次续签日）。
+
 ## 其他常见坑
 
 - **reload 后日志文件重建属主变 root**：nginx worker 以 `www` 跑，写不进去。`chown www:www /www/wwwlogs/<site>*.log`（目录权限也要看，宝塔的 `/www/wwwlogs` 常常是 `drwx-----x www www`）。

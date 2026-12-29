@@ -101,7 +101,17 @@ for k in ["管理费率", "托管费率", "销售服务费率"]:
 - 档案页 `https://fundf10.eastmoney.com/jbgk_<code>.html` 同法取 `成立日期`、`基金经理人`。
 - A/C 对比就用这三项之和（综合费率）。例：红利低波联接A 0.15/0.05/0.00=0.20%；标普500 A 0.50/0.15/0.00=0.65%，C 加 0.30 销售服务费=0.95%；全球成长 A 1.20/0.20/0.00=1.40%，C 加 0.40=1.80%；国泰纳指 0.80/0.20=1.00%。
 
-## 10. 持仓与仓位（回答「现在买的是哪些股」）
+## 10b. 最近几日净值与日涨跌（比 pingzhongdata 更快）
+
+```bash
+curl -s -m 20 -H 'Referer: https://fundf10.eastmoney.com/' \
+  'https://api.fund.eastmoney.com/f10/lsjz?fundCode=008163&pageIndex=1&pageSize=6'
+```
+`Data.LSJZList[]` 每项 `FSRQ`(净值日) / `DWJZ`(单位净值) / `LJJZ`(累计) / `JZZZL`(日涨跌%)。问「今天涨跌了多少」时先在 16:00 后跑这条看最新净值日到哪天（T 日净值一般 20:00 后才出，白天拿到的是上一交易日）。旧实时估值接口 `fundgz.1234567.com.cn/js/<code>.js` 已 404，别走。
+
+`jbgk_<code>.html` 除成立日期/经理外，还能正则出「跟踪标的」「业绩比较基准」「基金类型」——判断被动指数 vs 主动混合、两只同主题基金是否同一指数的唯一依据。
+
+## 11. 持仓与仓位（回答「现在买的是哪些股」）
 
 ```
 https://fundmobapi.eastmoney.com/FundMNewApi/FundMNInverstPosition?FCODE=<code>&deviceid=1&plat=Iphone&product=EFund&version=6.3.8
