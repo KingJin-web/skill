@@ -24,6 +24,7 @@
 | `references/dividend-etf-framework.md` | 参考文档 |
 | `references/eastmoney-fund-api.md` | 参考文档 |
 | `references/market-thesis-review.md` | 参考文档 |
+| `references/portfolio-outlook.md` | 参考文档 |
 | `references/portfolio-review.md` | 参考文档 |
 | `references/qdii-quota.md` | 参考文档 |
 

@@ -78,6 +78,7 @@ Query Chinese finance media for the same day ("国内金价 元/克 上海金") 
 - Hard-blocked gold-forecast pages: `admiralmarkets.com` (Akamai "Access Denied" reference number), `beinsure.com` and `discoveryalert.com` (Cloudflare "Performing security verification" interstitial that never clears). Take the numbers from the search snippet or find the same claim on Kitco/Yahoo — do not burn calls retrying them.
 - Cloudflare-protected analysis sites (invezz, some brokers) show a verification interstitial: close and rely on search snippets, or use a non-protected equivalent.
 - When a site is paywalled/JS-heavy, its search-result snippet often already contains the number needed — read snippets before reaching for the browser.
+- `web_extract` 报错/只返回搜索索引时（它不总能真的取页），先用 `curl -sL --max-time 30 -A 'Mozilla/5.0' <url> -o /tmp/x.html`，再 python `re.sub(r'<script.*?</script>|<style.*?</style>',' ',t,flags=re.S)` → 剥标签 → `\s+` 归一，取 `t[i-200:i+700]` 左右的关键段；比起浏览器快，也方便把整页存下来反复查。
 - For long-form context when `web_extract` is unconfigured, `browser_exec` + `js("document.body.innerText")` and slice in two passes; a single 15k-char dump truncates.
 
 ## 3. Indicators to compute (in Python, not by eye)
@@ -109,6 +110,14 @@ Check the "three bottom conditions" heuristic when someone asks "has it bottomed
 - Give **probability-weighted scenarios** (typically 50/30/20), each with a price path, the trigger, and the level that invalidates it. Never one point target.
 - Show sell-side targets only as direction, with the distance-from-spot percentage computed. When banks have cut twice in a month, say so: a target needing +17% in five weeks is a house view, not a forecast.
 - Separate horizons explicitly: 1 month / 1 quarter / 1 year+. A deep drawdown inside an intact long-term bull case is a normal, nameable state.
+- **半年/跨年展望（"预测 2027 上半年"）的固定动作**：
+  - 期限 σ：`σ_H = σ_年化 × √(H 年)`（半年乘 0.707），用 20d 与 60d 年化波动各算一遍，报「H 个月 1σ 区间」，不硬编高点。
+  - 路径分两段：**Q1 看已定价的会议**（逐会概率 ≥80% 的加息月最痛），**Q2 看市场隐含终端落在哪次会议**（frenzycap 逐会 `EFFR after` 的峰值会议，这次是 6 月）——金价历史上常在最后一次加息**之前**见底（2018 年 8 月见底、12 月才最后加），把「低点月份」写在这个会议 ±1 个月，而不是等降息信号。
+  - 概率加权：`EV = Σ pᵢ × 区间中点`，和现价比一下（结论往往是「和现价差不多，但分布右偏」），写出两侧幅度（下行 −17% vs 上行 +24%）；三个情景概率和必须正好 100%。
+  - 情景表带一列 **¥/克**（`$/oz × USDCNY / 31.1035`，系数 ≈0.2148），并有一行「持仓成本折成 $/oz」对回本位。
+  - 卖方目标都是**年末**口径（高盛 4,650 / UBS 5,000 都是 2027 年底）：画在半年情景图上要标 `(2027底)`，文字里说明与 H1 区间不是同一时间轴，否则就是拿年底目标答半年问题。
+  - 必写「什么会让这个判断失效」（核心 PCE 连两月 <3%、非农连负 → 底部提前）。
+  - 用户说「用你所有能力」时：三段图 + 逐会概率表 + 情景表 + 卖方对照 + 事件日历 + 持仓对照，缺一项都算没做完。
 - Close with a dated event calendar from sources that actually load: `https://www.frenzycap.com/economic-releases` — its Scorecard table gives each indicator's latest actual vs forecast, the typical miss and the **next release date**, which is enough to date NFP / CPI / PCE / claims precisely. (`frenzycap.com/economic-calendar` is a 404 — the releases page is the real one.) Then `https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm` for the `*` marks: a starred meeting ships the SEP and the dot plot, and that is the meeting worth scheduling an event-commentary job around. US 08:30 ET = 21:30 CST in EST; the 14:00 ET decision = 03:00 CST the next day.
 
 ## 6. Report structure (what the user gets)

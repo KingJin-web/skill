@@ -199,6 +199,10 @@ A three-panel dark chart carries a rate-path + asset answer better than prose:
 - CJK labels: `FontProperties(fname="/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")` and pass `fontproperties=` to every `set_title`/`set_ylabel`/`annotate`.
 - Matplotlib may live in a different interpreter than the default `python3` (which can be a Hermes venv without pip). Probe `/usr/bin/python3 -c "import matplotlib"`; install and run with that same interpreter, not the default one, or the import silently stays missing.
 - Render, then **look at the PNG** (vision_analyze) before sending: catch tofu glyphs, clipped annotations and — most common — one panel labelled "spot" while another uses the futures price.
+- **双轴图必须把两条序列都裁到同一时间窗再画**：只裁金价、把 TIPS 全历史（`tips.csv` 有二十年）丢进 twin axis，x 轴会被长序列撑成二十年，金价被压成右端一条细线；vision 会直接说「金价只在最右边出现」。两边都 `d >= 起始日` 过滤后再 plot。
+- **倒置右轴别只 `invert_yaxis()`**：接着用过滤后的数据显式 `set_ylim(max+0.15, min-0.15)`，刻度才是正数、单调、每格 0.2；否则刻度里夹着十几年前的旧值，vision 会判「轴乱序/负数」。
+- **wqy-zenhei 没有 U+2212「−」和 en dash「–」**（报 `Glyph 8722 missing`）：标签里 `−`、`–`、`—` 先 replace 成 ASCII `-` 再渲染。`plt.rcParams['axes.unicode_minus']=False` 只管坐标轴刻度，不管你自己写的 annotate/text。
+- vision_analyze 偶尔读错倒置轴的负号；它说「刻度乱序」时先用 `region` 裁右轴那一小块复核一次，再决定改不改图。
 
 ## Error Handling
 
@@ -337,6 +341,10 @@ The block below documents the field set. Render it as aligned plain text, not ma
 - **LIVE 现货/期货（本机 `get_quote('GC=F')` 会因 yfinance 缺失报 ModuleNotFoundError，别再试）**：`curl -s 'http://qt.gtimg.cn/q=hf_GC,hf_XAU,hf_DX' | iconv -f gbk -t utf-8`，逗号分隔：`[0]` 现价、`[1]` 涨跌幅%、`[2][3]` 买/卖、`[4]` 高、`[5]` 低、`[6]` 时间、`[7]` 昨收、`[8]` 开盘、末位是中文名（纽约黄金 / 伦敦金）。**必须用 `[4]/[5]` 报日内区间**——只有它才对得上用户看到的「先跌后涨」（12/23 现货低点 3,568 就是这么读到的，8:35 那个时点快照只能看到 −0.24%）。
 - **COMEX 十年日 K（算 MA/ATR 用这个）**：`https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20t=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=GC`，列 open/high/low/close/date。解析别用 `index('var t=')+6`（会从 `(` 开始、JSONDecodeError），用 `t.index('[', t.index('var t='))` 到 `t.rindex(']')+1`。腾讯 `web.ifzq.gtimg.cn/.../kline?param=hf_GC,day` 对期货返回 `param error`，别浪费一轮。
 - 2026 基线（下次对比用）：COMEX 高 5,446.5(1/28)、低 3,538.5(11/20)，MA60 3,907 / MA250 4,411，ATR14 ≈ 100 美元（2.76%/日）。
+
+#### 「黄金暴跌是为什么」先核对日期与幅度
+- 用户说的「暴跌」可能不在今天：先拿 `hf_XAU` 的 `[0]` 现价 / `[1]` 涨跌幅 / `[7]` 昨收，再补一句前一个交易日的收盘变化，确认到底哪一根 K 线是大跌（例：当天现货 +0.2%，-1.43% 是隔夜那一根）。第一句就对齐时点（「今天其实小涨，昨天那根才是」），再解释原因——顺着用户的措辞把今天的波动当成暴跌讲，整段逻辑都会错。
+- 只解释「为什么跌」时也要给回撤全貌：年内涨跌 + 距 ATH 百分比 + 周线/月线级别，单看一根日 K 容易把 30%+ 的回撤写成一天的事。
 
 #### 「数据出来跌一下又涨回」先量化再解释
 - **幅度先行**：报数据前/后两个时点的价 + 全日最高最低。12/23 PCE 那次 8:35 只 −0.24%、收盘 +0.17%、日内低点 −0.9% → 第一句就该说「这是 0.2% 级的针」，并折成用户仓位金额（5,393 元 × 0.17% ≈ 9 元）。不先量化就会把噪音讲成行情。

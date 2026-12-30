@@ -21,6 +21,9 @@ t = js("document.body.innerText")
 3. `Where the target range lands` 表 —— 每个会议后落在各 25bp 区间的概率（边际分布，噪声大）。
 4. `Fed dot plot vs the market` 表 —— 历次 SEP 的年末中值（2026/2027/2028/LR），用来算预期差。
 
+**单会议页可以直接 curl（不想起浏览器时最快）**：`https://www.frenzycap.com/fedwatch/2027-01-27`（日期 = 决议日）的正文里有 `Likeliest outcome: 25bp hike (84% probability)`、`Implied change` 与 `EFFR after`。逐会抓就能同时拿到「概率 + 会后 EFFR」。
+会议日期 slug 从首页 HTML 里 `grep -o 'fedwatch/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]'` 拿全，不要自己从美联储日历代数推——两者能差几天到一周（2027-06 的 slug 是 `2027-06-16`）。抓到的 `EFFR after` 序列的峰值会议就是市场隐含终端。
+
 ## 2. 从 post−pre 反推每次会议的加息概率
 
 表里的 POST 是**期望值**，所以：

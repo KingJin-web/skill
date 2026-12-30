@@ -22,6 +22,7 @@ Evaluate a Chinese fund/ETF ("XXX 怎么样"), compare peers ("有没有类似�
 - 评估分红可持续性、A/C 份额选择、场内 ETF 还是场外联接
 - 红利/高股息陷阱、指数编制规则对比、估值分位判断
 - 用户发来持仓截图 / 持仓列表（「这是我当前支付宝基金持仓分析一下」）→ 组合体检，见 `references/portfolio-review.md`
+- 「结合当前经济状况及国际形势，对我持仓做未来展望 / 明年怎么看」→ 组合级前瞻，见 `references/portfolio-outlook.md`
 - Not for: single-stock deep dives (use `deep-analysis`), gold macro (use `gold-price-monitor`), 指数点位/低点预测 (use `index-bottom-forecast`).
 
 ## Always-on rules
@@ -123,5 +124,6 @@ curl -s -m 25 "https://fund.eastmoney.com/pingzhongdata/<code>.js" -o /tmp/pz.js
 - `references/eastmoney-fund-api.md` — 东方财富基金接口完全清单、字段含义、解析片段、替代数据源（新浪/蛋卷/xushilu）
 - `references/dividend-etf-framework.md` — 红利/红利低波指数编制对比、高股息陷阱三类、股息税速查、排名用检查表
 - `references/portfolio-review.md` — 持仓截图体检：分桶、重复持仓、费率漏损、目标配置表
+- `references/portfolio-outlook.md` — 组合级前瞻：宏观两线取数、盈利收益率 vs 10Y、逐只预期拆解、QDII 额度约束与组合缺口表
 - `references/qdii-quota.md` — QDII 限购/额度查询：单只限额怎么读、全市场额度源、A/C 合并计算与直销份额、场内溢价
 - `references/market-thesis-review.md` — 点评别人（或另一模型）给的市场观点：事实核查表、情景概率自洽校验（EV/波动）、内部矛盾清单
