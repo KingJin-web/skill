@@ -95,6 +95,8 @@ ls -lh /var/log/messages; df -h /                          # 大小稳定、空�
 
 ## Pitfalls
 
+- **服务被 SIGKILL 但 dmesg 里没有 `Out of memory` 行**：看 `journalctl -u earlyoom`（`mem avail: 8 of 1775 MiB`）和 journald 的 `Under memory pressure, flushing caches`，再看该 unit 的 `memory swap peak` —— 若是 `0B`、earlyoom 报 `swap free: 100%`，说明 swap 压根没被用过。
+- **swap 从不使用 → 先查 `/proc/sys/vm/swappiness`，不要只看 `/etc/sysctl.d/*.conf`**：`/etc/sysctl.conf` 在 `sysctl.d` 之后应用，里面残留的 `vm.swappiness=0` 会覆盖 drop-in 里刚写的 60，内存一紧就直接杀服务。改 `/etc/sysctl.conf` 本身（先 cp 备份），`sysctl -w vm.swappiness=60` 后回读 `/proc/sys/vm/swappiness` 验证。
 - **活跃日志用 rm 不释放空间**：进程仍持有 fd，必须 `truncate -s 0`。
 - **docker 的 reclaimable 虚高**：共享层被重复计算，实际回收可能只有报告值的 ~40%。向用户汇报预期时要打折。
 - **`du` 会重复计硬链接**：pnpm store 与 `~/.hermes/cache/pnpm`、npm `_cacache` 之间有硬链接，逐目录相加再加进总量会虚高（`du -xh --max-depth=1` 报 86M 而 `du -sh` 报 459M 属正常）。要单目录真实值用 `du -sh`，合并总量用 `du -shc A B`；报"可回收"前复核，并写成估计而非承诺。
